@@ -1,28 +1,40 @@
 {
   "name": "chat-app",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "description": "MERN Chat Application",
+  "private": true,
+  "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",
     "server": "nodemon backend/server.js",
+    "client": "cd frontend && npm start",
+    "dev": "concurrently \"cd backend && nodemon server.js\" \"cd frontend && npm start\"",
     "build": "npm install --legacy-peer-deps && npm install --legacy-peer-deps --prefix frontend && npm run build --prefix frontend"
   },
   "keywords": [
     "mern",
-    "chat-app"
+    "chat-app",
+    "ai",
+    "railway-system"
   ],
-  "author": "Piyush Agarwal",
+  "author": "Saptarshi Mukherjee",
   "license": "ISC",
   "dependencies": {
+    "@vitalets/google-translate-api": "^9.2.1",
     "bcryptjs": "^2.4.3",
     "colors": "^1.4.0",
+    "cors": "^2.8.6",
     "dotenv": "^9.0.2",
-    "express": "^4.17.1",
+    "express": "^4.22.1",
     "express-async-handler": "^1.1.4",
     "jsonwebtoken": "^8.5.1",
     "mongoose": "^5.12.9",
-    "nodemon": "^2.0.7",
+    "node-cron": "^4.2.1",
+    "react-router-dom": "^7.12.0",
     "socket.io": "^4.1.2"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "nodemon": "^2.0.7"
   }
 }

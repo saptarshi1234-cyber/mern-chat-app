@@ -58,14 +58,16 @@ const GroupChatModal = ({ children }) => {
           Authorization: `Bearer ${user.token}`,
         },
       };
-      const { data } = await axios.get(`/api/user?search=${search}`, config);
+      const { data } = await axios.get(`/api/user?search=${query}`, config);
       console.log(data);
       setLoading(false);
       setSearchResult(data);
     } catch (error) {
+      console.error("Search error:", error.response || error.message);
+      setLoading(false);
       toast({
         title: "Error Occured!",
-        description: "Failed to Load the Search Results",
+        description: error.response?.data?.message || "Failed to Load the Search Results",
         status: "error",
         duration: 5000,
         isClosable: true,

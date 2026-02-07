@@ -1,55 +1,56 @@
 import { Button } from "@chakra-ui/button";
 import { FormControl, FormLabel } from "@chakra-ui/form-control";
 import { Input, InputGroup, InputRightElement } from "@chakra-ui/input";
-import { VStack } from "@chakra-ui/layout";
-import { useToast } from "@chakra-ui/toast";
-import axios from "axios";
+import { VStack, Select, useToast } from "@chakra-ui/react";
 import { useState } from "react";
-import { useHistory } from "react-router";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 const Signup = () => {
   const [show, setShow] = useState(false);
   const handleClick = () => setShow(!show);
-  const toast = useToast();
-  const history = useHistory();
 
-  const [name, setName] = useState();
-  const [email, setEmail] = useState();
-  const [confirmpassword, setConfirmpassword] = useState();
-  const [password, setPassword] = useState();
-  const [pic, setPic] = useState();
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [confirmpassword, setConfirmpassword] = useState("");
+  const [password, setPassword] = useState("");
+  const [pic, setPic] = useState("");
   const [picLoading, setPicLoading] = useState(false);
+
+  // Preferred language
+  const [preferredLanguage, setPreferredLanguage] = useState("en");
 
   const submitHandler = async () => {
     setPicLoading(true);
+
     if (!name || !email || !password || !confirmpassword) {
       toast({
-        title: "Please Fill all the Feilds",
+        title: "Please fill all fields",
         status: "warning",
-        duration: 5000,
+        duration: 3000,
         isClosable: true,
         position: "bottom",
       });
       setPicLoading(false);
       return;
     }
+
     if (password !== confirmpassword) {
       toast({
-        title: "Passwords Do Not Match",
-        status: "warning",
-        duration: 5000,
+        title: "Passwords do not match",
+        status: "error",
+        duration: 3000,
         isClosable: true,
         position: "bottom",
       });
+      setPicLoading(false);
       return;
     }
-    console.log(name, email, password, pic);
+
     try {
-      const config = {
-        headers: {
-          "Content-type": "application/json",
-        },
-      };
       const { data } = await axios.post(
         "/api/user",
         {
@@ -57,127 +58,136 @@ const Signup = () => {
           email,
           password,
           pic,
+          preferredLanguage, // send to backend
         },
-        config
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
       );
-      console.log(data);
+
+      localStorage.setItem("userInfo", JSON.stringify(data));
+
       toast({
-        title: "Registration Successful",
+        title: "Registration successful",
         status: "success",
-        duration: 5000,
+        duration: 3000,
         isClosable: true,
         position: "bottom",
       });
-      localStorage.setItem("userInfo", JSON.stringify(data));
-      setPicLoading(false);
-      history.push("/chats");
+
+      navigate("/chats");
     } catch (error) {
       toast({
-        title: "Error Occured!",
-        description: error.response.data.message,
+        title: "Signup failed",
+        description:
+          error.response?.data?.message || "Something went wrong",
         status: "error",
-        duration: 5000,
+        duration: 4000,
         isClosable: true,
         position: "bottom",
       });
+    } finally {
       setPicLoading(false);
     }
   };
 
   const postDetails = (pics) => {
+    if (!pics) return;
+
     setPicLoading(true);
-    if (pics === undefined) {
-      toast({
-        title: "Please Select an Image!",
-        status: "warning",
-        duration: 5000,
-        isClosable: true,
-        position: "bottom",
-      });
-      return;
-    }
-    console.log(pics);
+
     if (pics.type === "image/jpeg" || pics.type === "image/png") {
       const data = new FormData();
       data.append("file", pics);
       data.append("upload_preset", "chat-app");
       data.append("cloud_name", "piyushproj");
+
       fetch("https://api.cloudinary.com/v1_1/piyushproj/image/upload", {
-        method: "post",
+        method: "POST",
         body: data,
       })
         .then((res) => res.json())
-        .then((data) => {
-          setPic(data.url.toString());
-          console.log(data.url.toString());
+        .then((resData) => {
+          setPic(resData.url.toString());
           setPicLoading(false);
         })
-        .catch((err) => {
-          console.log(err);
-          setPicLoading(false);
-        });
+        .catch(() => setPicLoading(false));
     } else {
       toast({
-        title: "Please Select an Image!",
+        title: "Please select a JPEG or PNG image",
         status: "warning",
-        duration: 5000,
+        duration: 3000,
         isClosable: true,
         position: "bottom",
       });
       setPicLoading(false);
-      return;
     }
   };
 
   return (
     <VStack spacing="5px">
-      <FormControl id="first-name" isRequired>
+      <FormControl isRequired>
         <FormLabel>Name</FormLabel>
         <Input
-          placeholder="Enter Your Name"
+          placeholder="Enter your name"
           onChange={(e) => setName(e.target.value)}
         />
       </FormControl>
-      <FormControl id="email" isRequired>
-        <FormLabel>Email Address</FormLabel>
+
+      <FormControl isRequired>
+        <FormLabel>Email</FormLabel>
         <Input
           type="email"
-          placeholder="Enter Your Email Address"
+          placeholder="Enter your email"
           onChange={(e) => setEmail(e.target.value)}
         />
       </FormControl>
-      <FormControl id="password" isRequired>
+
+      <FormControl isRequired>
         <FormLabel>Password</FormLabel>
         <InputGroup size="md">
           <Input
             type={show ? "text" : "password"}
-            placeholder="Enter Password"
+            placeholder="Enter password"
             onChange={(e) => setPassword(e.target.value)}
           />
           <InputRightElement width="4.5rem">
-            <Button h="1.75rem" size="sm" onClick={handleClick}>
+            <Button size="sm" onClick={handleClick}>
               {show ? "Hide" : "Show"}
             </Button>
           </InputRightElement>
         </InputGroup>
       </FormControl>
-      <FormControl id="password" isRequired>
+
+      <FormControl isRequired>
         <FormLabel>Confirm Password</FormLabel>
-        <InputGroup size="md">
-          <Input
-            type={show ? "text" : "password"}
-            placeholder="Confirm password"
-            onChange={(e) => setConfirmpassword(e.target.value)}
-          />
-          <InputRightElement width="4.5rem">
-            <Button h="1.75rem" size="sm" onClick={handleClick}>
-              {show ? "Hide" : "Show"}
-            </Button>
-          </InputRightElement>
-        </InputGroup>
+        <Input
+          type={show ? "text" : "password"}
+          placeholder="Confirm password"
+          onChange={(e) => setConfirmpassword(e.target.value)}
+        />
       </FormControl>
-      <FormControl id="pic">
-        <FormLabel>Upload your Picture</FormLabel>
+
+      {/* Preferred Language */}
+      <FormControl>
+        <FormLabel>Preferred Language</FormLabel>
+        <Select
+          value={preferredLanguage}
+          onChange={(e) => setPreferredLanguage(e.target.value)}
+        >
+          <option value="en">English</option>
+          <option value="hi">Hindi</option>
+          <option value="fr">French</option>
+          <option value="es">Spanish</option>
+          <option value="de">German</option>
+          <option value="ja">Japanese</option>
+        </Select>
+      </FormControl>
+
+      <FormControl>
+        <FormLabel>Upload Picture</FormLabel>
         <Input
           type="file"
           p={1.5}
@@ -185,12 +195,13 @@ const Signup = () => {
           onChange={(e) => postDetails(e.target.files[0])}
         />
       </FormControl>
+
       <Button
         colorScheme="blue"
         width="100%"
-        style={{ marginTop: 15 }}
-        onClick={submitHandler}
+        mt={4}
         isLoading={picLoading}
+        onClick={submitHandler}
       >
         Sign Up
       </Button>

@@ -2,7 +2,7 @@ import { AddIcon } from "@chakra-ui/icons";
 import { Box, Stack, Text } from "@chakra-ui/layout";
 import { useToast } from "@chakra-ui/toast";
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getSender } from "../config/ChatLogics";
 import ChatLoading from "./ChatLoading";
 import GroupChatModal from "./miscellaneous/GroupChatModal";
@@ -10,18 +10,23 @@ import { Button } from "@chakra-ui/react";
 import { ChatState } from "../Context/ChatProvider";
 
 const MyChats = ({ fetchAgain }) => {
-  const [loggedUser, setLoggedUser] = useState();
+  const [loggedUser, setLoggedUser] = useState(null);
 
-  const { selectedChat, setSelectedChat, user, chats, setChats } = ChatState();
-
+  const { selectedChat, setSelectedChat, chats, setChats } = ChatState();
   const toast = useToast();
 
-  const fetchChats = async () => {
-    // console.log(user._id);
+  // ✅ Stable function (won’t change on every render)
+  const fetchChats = useCallback(async () => {
     try {
+      const userInfo = JSON.parse(localStorage.getItem("userInfo"));
+
+      if (!userInfo || !userInfo.token) {
+        throw new Error("User not authenticated");
+      }
+
       const config = {
         headers: {
-          Authorization: `Bearer ${user.token}`,
+          Authorization: `Bearer ${userInfo.token}`,
         },
       };
 
@@ -37,13 +42,14 @@ const MyChats = ({ fetchAgain }) => {
         position: "bottom-left",
       });
     }
-  };
+  }, [setChats, toast]);
 
+  // ✅ No ESLint warning, no infinite loop
   useEffect(() => {
-    setLoggedUser(JSON.parse(localStorage.getItem("userInfo")));
+    const userInfo = JSON.parse(localStorage.getItem("userInfo"));
+    setLoggedUser(userInfo);
     fetchChats();
-    // eslint-disable-next-line
-  }, [fetchAgain]);
+  }, [fetchAgain, fetchChats]);
 
   return (
     <Box
@@ -77,6 +83,7 @@ const MyChats = ({ fetchAgain }) => {
           </Button>
         </GroupChatModal>
       </Box>
+
       <Box
         d="flex"
         flexDir="column"
@@ -105,6 +112,7 @@ const MyChats = ({ fetchAgain }) => {
                     ? getSender(loggedUser, chat.users)
                     : chat.chatName}
                 </Text>
+
                 {chat.latestMessage && (
                   <Text fontSize="xs">
                     <b>{chat.latestMessage.sender.name} : </b>
